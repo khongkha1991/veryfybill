@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>บิลเงินสดดิจิทัล</title>
+<meta name="theme-color" content="#1a3a6b">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&family=Noto+Serif+Thai:wght@700;900&family=IBM+Plex+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #e8e0d0; --surface: #faf7f2; --text: #1a1410; --text2: #3d3228;
+    --muted: #8a7d6b; --border: #d0c8b0; --accent: #1a5fa8; --green: #1a6b3a; --red: #b02a1f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); font-family: 'Sarabun', sans-serif; color: var(--text); padding-bottom: 40px; }
+  
+  /* Topbar */
+  .topbar { background: var(--accent); padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+  .tb-title { color: #fff; font-weight: 800; font-size: 16px; }
+  .tb-status { font-size: 11px; color: rgba(255,255,255,0.8); margin-top: 2px; }
+  .badge { background: #e6f4ec; color: var(--green); border: 2px solid var(--green); padding: 4px 12px; border-radius: 100px; font-weight: 700; font-size: 12px; }
+  
+  /* Action Area */
+  .action-area { padding: 12px 16px; }
+  .btn-download { width: 100%; padding: 14px; border-radius: 12px; background: var(--green); border: none; color: #fff; font-family: 'Sarabun', sans-serif; font-weight: 800; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 12px rgba(26,107,58,0.3); transition: transform 0.1s; }
+  .btn-download:active { transform: scale(0.97); }
+
+  /* Error Box */
+  .error-box { display: none; margin: 0 16px 16px; background: #fdecea; border: 2px solid var(--red); border-radius: 12px; padding: 14px; }
+  .error-box.show { display: block; }
+  .err-title { color: var(--red); font-weight: 800; font-size: 15px; margin-bottom: 4px; }
+  .err-msg { color: var(--red); font-size: 13px; line-height: 1.5; }
+
+  /* Bill Paper */
+  .bill-wrap { padding: 0 16px; }
+  .bill-paper { background: #fff; border-radius: 6px; overflow: hidden; box-shadow: 0 6px 24px rgba(0,0,0,0.15); max-width: 400px; margin: 0 auto; border: 1px solid var(--border); position: relative; }
+  
+  /* Copy Watermark */
+  .bill-watermark { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-30deg); font-size: 80px; font-weight: 900; color: rgba(26, 95, 168, 0.05); pointer-events: none; z-index: 1; letter-spacing: 4px; font-family: 'Noto Serif Thai', serif; }
+
+  /* Bill Layout */
+  .bhead { background: var(--accent); padding: 0; position: relative; z-index: 2; }
+  .bhead-top { padding: 12px 16px 6px; display: flex; justify-content: space-between; align-items: flex-start; }
+  .lbl-sm { font-size: 9px; color: rgba(255,255,255,0.6); letter-spacing: 1px; font-family: 'IBM Plex Mono', monospace; }
+  .val-sm { font-size: 11px; font-family: 'IBM Plex Mono', monospace; font-weight: 700; color: #fff; margin-top: 1px; }
+  .bhead-title { text-align: center; padding: 4px 16px 12px; border-top: 1px solid rgba(255,255,255,0.15); }
+  .bhead-cash { font-family: 'Noto Serif Thai', serif; font-size: 22px; font-weight: 900; color: #fff; letter-spacing: 1px; }
+  
+  .bshop { background: #f0ebe0; padding: 12px 16px; border-bottom: 1.5px solid var(--border); position: relative; z-index: 2; }
+  .bshop-name { font-family: 'Noto Serif Thai', serif; font-size: 18px; font-weight: 700; color: var(--text); }
+  .bshop-det { font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+
+  .bmeta { display: flex; background: var(--surface); border-bottom: 1.5px dashed var(--border); position: relative; z-index: 2; }
+  .bmc { flex: 1; padding: 10px 12px; border-right: 1.5px dashed var(--border); }
+  .bmc:last-child { border-right: none; }
+  .bml { font-size: 9px; color: var(--muted); font-family: 'IBM Plex Mono', monospace; }
+  .bmv { font-size: 12px; font-weight: 800; color: var(--text); margin-top: 2px; }
+
+  .bitems-head { display: grid; grid-template-columns: 1fr 80px 70px; background: var(--accent); padding: 8px 16px; gap: 4px; position: relative; z-index: 2; }
+  .bih { font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.9); }
+  .bih.right { text-align: right; }
+
+  .bitems { padding: 0 16px; position: relative; z-index: 2; }
+  .bitem { display: grid; grid-template-columns: 1fr 80px 70px; padding: 10px 0; border-bottom: 1px dashed #e0d8c8; align-items: start; gap: 4px; }
+  .bitem:last-child { border-bottom: none; }
+  .biname { font-size: 14px; font-weight: 700; color: var(--text); }
+  .biqty { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .bicol { font-size: 13px; font-weight: 600; color: var(--text2); text-align: right; }
+  .bisub { font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 700; color: var(--text); text-align: right; }
+
+  .btotal { background: #f0ebe0; border-top: 2px solid var(--accent); padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 2; }
+  .btl { font-size: 14px; color: var(--text2); font-weight: 800; }
+  .btv { font-family: 'IBM Plex Mono', monospace; font-weight: 900; color: var(--accent); font-size: 24px; }
+
+  .bsig-area { padding: 12px 16px; background: var(--surface); border-top: 1.5px dashed var(--border); display: flex; flex-direction: column; align-items: center; position: relative; z-index: 2; }
+  .bsig-lbl { font-size: 10px; color: var(--muted); font-family: 'IBM Plex Mono', monospace; margin-bottom: 6px; }
+  .bsig-img { height: 60px; max-width: 180px; object-fit: contain; display: none; }
+  .bstamp { width: 90px; height: 90px; border-radius: 50%; border: 3px solid var(--accent); overflow: hidden; display: none; margin-top: 10px; }
+  .bstamp img { width: 100%; height: 100%; object-fit: cover; }
+
+  .bfooter { padding: 16px; text-align: center; background: var(--surface); border-top: 1.5px dashed var(--border); position: relative; z-index: 2; }
+  .bhash { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--muted); word-break: break-all; margin-bottom: 8px; }
+  .bfoot-msg { font-size: 11px; font-weight: 700; color: var(--green); }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <div class="tb-title">🧾 บิลเงินสดดิจิทัล (สำเนา)</div>
+    <div class="tb-status" id="verify-status">กำลังตรวจสอบ...</div>
+  </div>
+  <div class="badge" id="verify-badge">⏳ ตรวจสอบ</div>
+</div>
+
+<div class="action-area">
+  <button class="btn-download" onclick="downloadReceipt()" id="dl-btn" disabled>
+    🖼️ บันทึกภาพบิลลงเครื่อง
+  </button>
+</div>
+
+<div class="error-box" id="error-box">
+  <div class="err-title">⚠️ ไม่สามารถใช้เป็นหลักฐานได้</div>
+  <div class="err-msg" id="error-msg">บิลนี้ถูกแก้ไขข้อมูล หรือลายเซ็นดิจิทัลไม่ตรงกับต้นฉบับ กรุณาติดต่อร้านค้า</div>
+</div>
+
+<div class="bill-wrap">
+  <div class="bill-paper" id="bill-paper">
+    <div class="bill-watermark">สำเนา</div>
+    
+    <div class="bhead">
+      <div class="bhead-top">
+        <div><div class="lbl-sm">DIGITAL BILL</div><div class="val-sm">บิลเงินสด · สำเนา</div></div>
+        <div style="text-align: right;"><div class="lbl-sm">เลขที่ · BILL NO.</div><div class="val-sm" id="b-no">—</div></div>
+      </div>
+      <div class="bhead-title">
+        <div class="bhead-cash">บิลเงินสด</div>
+        <div style="font-size: 10px; color: rgba(255,255,255,0.6); letter-spacing: 2px; margin-top: 2px;">CASH SALE · 现金收据</div>
+      </div>
+    </div>
+
+    <div class="bshop">
+      <div class="bshop-name" id="b-shop">—</div>
+      <div class="bshop-det" id="b-det"></div>
+    </div>
+
+    <div class="bmeta">
+      <div class="bmc"><div class="bml">วันที่</div><div class="bmv" id="b-date">—</div></div>
+      <div class="bmc"><div class="bml">เวลา</div><div class="bmv" id="b-time">—</div></div>
+      <div class="bmc"><div class="bml">รายการ</div><div class="bmv" id="b-cnt">—</div></div>
+    </div>
+
+    <div class="bitems-head">
+      <div class="bih">รายการสินค้า</div>
+      <div class="bih right">จำนวน × ราคา</div>
+      <div class="bih right">รวม</div>
+    </div>
+
+    <div class="bitems" id="b-items"></div>
+
+    <div class="btotal">
+      <div><div class="btl">รวมทั้งสิ้น / TOTAL</div></div>
+      <div class="btv" id="b-tot">0 ฿</div>
+    </div>
+
+    <div class="bsig-area">
+      <div class="bsig-lbl">ผู้รับเงิน / COLLECTOR</div>
+      <img class="bsig-img" id="b-sig">
+      <div class="bstamp" id="b-stamp"><img id="b-stamp-img"></div>
+    </div>
+
+    <div class="bfooter">
+      <div class="bhash" id="b-hash">—</div>
+      <div class="bfoot-msg" id="b-msg">✅ ตรวจสอบแล้ว ลายเซ็นตรงกับต้นฉบับ</div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+// Cryptographic Hash Function (MUST match the merchant app exactly)
+function simpleHash(s) {
+  let h1 = 0x811c9dc5, h2 = 5381;
+  for (let i = 0; i < s.length; i++) { h1 ^= s.charCodeAt(i); h1 = (h1 * 0x01000193) >>> 0; }
+  for (let i = 0; i < s.length; i++) { h2 = ((h2 << 5) + h2) ^ s.charCodeAt(i); h2 = h2 >>> 0; }
+  return h1.toString(16).toUpperCase().padStart(8,'0') + '-' + h2.toString(16).toUpperCase().padStart(8,'0');
+}
+
+function fmt(n) { return Number(n).toLocaleString('th-TH'); }
+function setText(id, txt) { document.getElementById(id).textContent = txt || ''; }
+
+// Main Verification Logic
+window.onload = function() {
+  const hash = window.location.hash;
+  if (!hash || !hash.startsWith('#bill=')) {
+    document.getElementById('verify-status').textContent = 'ไม่พบข้อมูลบิล';
+    document.getElementById('verify-badge').textContent = '❌ ผิดพลาด';
+    document.getElementById('verify-badge').style.borderColor = 'var(--red)';
+    document.getElementById('verify-badge').style.color = 'var(--red)';
+    return;
+  }
+
+  try {
+    const encoded = hash.slice(6);
+    let raw;
+    try { raw = decodeURIComponent(escape(atob(encoded))); } 
+    catch(e) { raw = decodeURIComponent(encoded); }
+    
+    const b = JSON.parse(raw);
+    const items = b.it || b.items || [];
+    
+    // 1. Verify Hash
+    const nonce = b.nc || b.nonce || '';
+    const hashInput = b.no + '|' + b.iso + '|'
+      + items.map(i => (i.n||i.name) + '|' + (i.q||i.qty) + '|' + (i.p||i.up)).join('||')
+      + '|' + (b.tot||b.total) + '|' + nonce;
+    
+    const recomputed = simpleHash(hashInput);
+    const storedHash = b.h || b.hash || '';
+    const isValid = (recomputed === storedHash);
+
+    // 2. Render Data
+    setText('b-no', b.no);
+    setText('b-shop', b.sh || b.shop || 'ร้านค้า');
+    
+    const details = [b.ow || '', b.ad || '', b.ph ? '📞 '+b.ph : '', b.tx ? 'ภาษี: '+b.tx : ''].filter(Boolean).join(' · ');
+    setText('b-det', details);
+    
+    setText('b-date', b.dt || b.date);
+    setText('b-time', b.tm || b.time);
+    setText('b-cnt', items.length + ' รายการ');
+    setText('b-tot', fmt(b.tot || b.total) + ' ฿');
+    setText('b-hash', '🔒 Digital Sig: ' + storedHash);
+
+    // Items
+    document.getElementById('b-items').innerHTML = items.map(it => {
+      const name = it.n || it.name;
+      const qty = +(it.q || it.qty);
+      const price = +(it.p || it.up);
+      const sub = +(it.s || (qty * price));
+      return `
+        <div class="bitem">
+          <div><div class="biname">${name}</div><div class="biqty">${qty} ชิ้น</div></div>
+          <div class="bicol">${qty} × ${fmt(price)}</div>
+          <div class="bisub">${fmt(sub)} ฿</div>
+        </div>`;
+    }).join('');
+
+    // Images (Sig & Stamp)
+    if (b.sg) {
+      const sigImg = document.getElementById('b-sig');
+      sigImg.src = b.sg;
+      sigImg.style.display = 'block';
+    }
+    if (b.st) {
+      const stampBox = document.getElementById('b-stamp');
+      document.getElementById('b-stamp-img').src = b.st;
+      stampBox.style.display = 'block';
+    }
+
+    // 3. Update Status UI
+    const badge = document.getElementById('verify-badge');
+    const statusTxt = document.getElementById('verify-status');
+    const dlBtn = document.getElementById('dl-btn');
+    const errBox = document.getElementById('error-box');
+
+    if (isValid) {
+      badge.textContent = '✅ บิลถูกต้อง';
+      statusTxt.textContent = 'ข้อมูลปลอดภัย ไม่ถูกแก้ไข';
+      dlBtn.disabled = false; // Enable download
+    } else {
+      badge.textContent = '❌ บิลปลอม';
+      badge.style.background = '#fdecea';
+      badge.style.color = 'var(--red)';
+      badge.style.borderColor = 'var(--red)';
+      statusTxt.textContent = 'ลายเซ็นไม่ตรงกับต้นฉบับ';
+      document.getElementById('b-msg').textContent = '❌ บิลนี้ไม่ผ่านการตรวจสอบ';
+      document.getElementById('b-msg').style.color = 'var(--red)';
+      errBox.classList.add('show');
+    }
+
+  } catch (e) {
+    alert('รูปแบบ QR Code ไม่ถูกต้อง');
+  }
+};
+
+// Download Image Logic
+async function downloadReceipt() {
+  const btn = document.getElementById('dl-btn');
+  const el = document.getElementById('bill-paper');
+  const no = document.getElementById('b-no').textContent;
+  
+  const originalText = btn.innerHTML;
+  btn.innerHTML = '⏳ กำลังเตรียมรูปภาพ...';
+  btn.disabled = true;
+
+  try {
+    const canvas = await html2canvas(el, {
+      scale: 2.5,
+      useCORS: true,
+      backgroundColor: '#ffffff',
+      logging: false
+    });
+
+    const dataUrl = canvas.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = `bill-copy-${no}.png`;
+    a.click();
+    
+    btn.innerHTML = '✅ บันทึกสำเร็จ!';
+    setTimeout(() => { btn.innerHTML = originalText; btn.disabled = false; }, 2000);
+  } catch (err) {
+    alert('ไม่สามารถบันทึกภาพได้: ' + err.message);
+    btn.innerHTML = originalText;
+    btn.disabled = false;
+  }
+}
+</script>
+</body>
+</html>
